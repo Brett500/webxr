@@ -8,17 +8,33 @@
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
     
     <script>
-      // Helper component: Pauses gravity while an object is pinched in your hand
-      AFRAME.registerComponent('hold-physics', {
-        init: function () {
-          this.el.addEventListener('grab-start', () => {
-            this.el.setAttribute('dynamic-body', 'type', 'kinematic');
-          });
-          this.el.addEventListener('grab-end', () => {
-            this.el.setAttribute('dynamic-body', 'type', 'dynamic');
-          });
-        }
-      });
+    AFRAME.registerComponent('hold-physics', {
+  init: function () {
+
+    this.el.addEventListener('grab-start', () => {
+
+      // Make the object kinematic while held
+      this.el.setAttribute('dynamic-body', 'type', 'kinematic');
+
+    });
+
+    this.el.addEventListener('grab-end', () => {
+
+      // Restore dynamic physics
+      this.el.setAttribute('dynamic-body', 'type', 'dynamic');
+
+      // Give the object a gentle downward velocity
+      const body = this.el.body;
+
+      if (body) {
+        body.velocity.set(0, -0.5, 0);
+        body.angularVelocity.set(0, 0, 0);
+      }
+
+    });
+
+  }
+});
     </script>
   </head>
   <body>
