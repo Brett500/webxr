@@ -8,39 +8,42 @@
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
     
     <script>
-    AFRAME.registerComponent('hold-physics', {
+   AFRAME.registerComponent('hold-physics', {
   init: function () {
 
     this.el.addEventListener('grab-start', () => {
 
-      // Make the object kinematic while held
-      this.el.setAttribute('dynamic-body', 'type', 'kinematic');
+      // Pause physics while holding the object
+      this.el.setAttribute('dynamic-body', {
+        type: 'kinematic'
+      });
 
     });
 
     this.el.addEventListener('grab-end', () => {
 
+      // Get the object's current position
+      const position = this.el.object3D.position;
+
+      // Synchronize the physics body with the object's position
+      this.el.components['dynamic-body'].syncToPhysics();
+
       // Restore dynamic physics
-      this.el.setAttribute('dynamic-body', 'type', 'dynamic');
-
-      // Give the object a gentle downward velocity
-      const body = this.el.body;
-
-      if (body) {
-        body.velocity.set(0, -0.5, 0);
-        body.angularVelocity.set(0, 0, 0);
-      }
+      this.el.setAttribute('dynamic-body', {
+        type: 'dynamic'
+      });
 
     });
 
   }
 });
+  
     </script>
   </head>
   <body>
     <a-scene webxr="optionalFeatures: hand-tracking;" physics="gravity: -9.8; debug: false;">
       
-      <a-sky color="#1d3557"></a-sky>
+      <a-sky color="#00000"></a-sky>
       
       <!-- Floor & Table: Must be IMMOVABLE so objects land on them -->
       <a-plane position="0 0 -2" rotation="-90 0 0" width="6" height="6" color="#457b9d" 
