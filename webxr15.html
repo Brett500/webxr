@@ -7,71 +7,57 @@
     <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-physics-system@v4.2.2/dist/aframe-physics-system.min.js"></script>
 
     <script>
-      AFRAME.registerComponent('hold-physics', {
-        init: function () {
-          this.isGrabbed = false;
+  AFRAME.registerComponent('hold-physics', {
+    init: function () {
+      const worldPos = new THREE.Vector3();
+      const worldQuat = new THREE.Quaternion();
 
-          // Check both hands every frame to see if this entity is currently grabbed
-          this.leftHand = document.querySelector('#leftHand');
-          this.rightHand = document.querySelector('#rightHand');
+      this.el.addEventListener('body-loaded', () => {
+        const body = this.el.body;
+        body.allowSleep = true;
+        body.sleepSpeedLimit = 0.25;
+        body.sleepTimeLimit = 0.4;
+      });
 
-          // Configure sleep thresholds once the Cannon.js physics body is initialized
-          this.el.addEventListener('body-loaded', () => {
-            const body = this.el.body;
-            body.allowSleep = true;
-            body.sleepSpeedLimit = 0.15; // Freeze when moving slower than 0.15 m/s
-            body.sleepTimeLimit = 0.5;   // Freeze after 0.5 seconds of low movement
-          });
-        },
-		  HTML
+      // Fires the instant your hand pinches/grabs the block
+      this.el.addEventListener('grabstarted', () => {
+        if (!this.el.body) return;
+        this.el.body.wakeUp();
+        this.el.body.type = CANNON.Body.KINEMATIC;
+        this.el.body.velocity.set(0, 0, 0);
+        this.el.body.angularVelocity.set(0, 0, 0);
+      });
+
+      // Fires the instant you let go
+      this.el.addEventListener('grabended', () => {
+        if (!this.el.body) return;
+
+        // Read the true world position where your hand dropped it
+        this.el.object3D.getWorldPosition(worldPos);
+        this.el.object3D.getWorldQuaternion(worldQuat);
+
+        this.el.body.position.set(worldPos.x, worldPos.y + 0.002, worldPos.z);
+        this.el.body.quaternion.set(worldQuat.x, worldQuat.y, worldQuat.z, worldQuat.w);
+        this.el.body.velocity.set(0, 0, 0);
+        this.el.body.angularVelocity.set(0, 0, 0);
+
+        this.el.body.type = CANNON.Body.DYNAMIC;
+        this.el.body.updateMassProperties();
+        this.el.body.wakeUp();
+      });
+    }
+  });
 
   AFRAME.registerComponent('soft-springs', {
     init: function () {
       this.el.addEventListener('physicssystem-loaded', () => {
         const world = this.el.systems.physics.driver.world;
-        // Soften the contact springs so tiny blocks don't bounce/vibrate
         world.defaultContactMaterial.contactEquationStiffness = 5e4;
         world.defaultContactMaterial.contactEquationRelaxation = 4;
       });
     }
   });
-
-
-        tick: function () {
-          if (!this.el.body) return;
-
-          const leftGrab = this.leftHand?.components['hand-tracking-grab-controls']?.grabbedEl;
-          const rightGrab = this.rightHand?.components['hand-tracking-grab-controls']?.grabbedEl;
-          const currentlyGrabbed = (leftGrab === this.el || rightGrab === this.el);
-
-          // Transition: Just Grabbed
-          if (currentlyGrabbed && !this.isGrabbed) {
-            this.isGrabbed = true;
-            this.el.body.wakeUp();
-            // CANNON.Body.KINEMATIC = 2 -> Physics system copies FROM object3D TO body
-            this.el.body.type = CANNON.Body.KINEMATIC;
-            this.el.body.velocity.set(0, 0, 0);
-            this.el.body.angularVelocity.set(0, 0, 0);
-          }
-
-          // Transition: Just Released
-          if (!currentlyGrabbed && this.isGrabbed) {
-            this.isGrabbed = false;
-
-            // Sync final hand transform into CANNON body
-            this.el.body.position.copy(this.el.object3D.position);
-            this.el.body.quaternion.copy(this.el.object3D.quaternion);
-            this.el.body.velocity.set(0, 0, 0);
-            this.el.body.angularVelocity.set(0, 0, 0);
-
-            // CANNON.Body.DYNAMIC = 1 -> Gravity takes over and recalculates inertia
-            this.el.body.type = CANNON.Body.DYNAMIC;
-            this.el.body.updateMassProperties();
-            this.el.body.wakeUp();
-          }
-        }
-      });
-    </script>
+</script>
   </head>
   <body>
     <!-- High friction, zero bounce, 20 solver iterations, and sleeping enabled prevent sliding and jitter -->
