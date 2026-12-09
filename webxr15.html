@@ -23,6 +23,19 @@
             body.sleepTimeLimit = 0.5;   // Freeze after 0.5 seconds of low movement
           });
         },
+		  HTML
+
+  AFRAME.registerComponent('soft-springs', {
+    init: function () {
+      this.el.addEventListener('physicssystem-loaded', () => {
+        const world = this.el.systems.physics.driver.world;
+        // Soften the contact springs so tiny blocks don't bounce/vibrate
+        world.defaultContactMaterial.contactEquationStiffness = 5e4;
+        world.defaultContactMaterial.contactEquationRelaxation = 4;
+      });
+    }
+  });
+
 
         tick: function () {
           if (!this.el.body) return;
@@ -65,6 +78,9 @@
     <a-scene
       webxr="optionalFeatures: hand-tracking;"
       physics="gravity: -9.8; friction: 0.8; restitution: 0.0; iterations: 20; allowSleep: true; debug: false;"
+		webxr="optionalFeatures: hand-tracking;"
+  physics="gravity: -9.8; friction: 0.9; restitution: 0.0; iterations: 30; fixedTimeStep: 0.0111; allowSleep: true;"
+  soft-springs
     >
       <!-- Environment & Lighting -->
       <a-sky color="#14213d"></a-sky>
